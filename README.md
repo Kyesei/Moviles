@@ -1,83 +1,87 @@
-﻿# Plantillas Flutter - Aplicaciones Moviles
+# catalog_favorites_app — plantilla para catálogo y favoritos con SQLite
 
-Repositorio de proyectos base para practicar el desarrollo de aplicaciones moviles utilizando Flutter, Dart y Clean Architecture.
+## ¿Qué hace esta plantilla?
 
-## Proyectos incluidos
+Consulta un catálogo mediante un API, muestra elementos y permite marcar/desmarcar cada uno como favorito. Guarda en SQLite los **identificadores** de los favoritos, de modo que estos se conservan al cerrar y volver a abrir la aplicación.
 
-| Proyecto | Descripcion |
-|---|---|
-| catalog_endpoint_app | Consumo de servicios REST y visualizacion de informacion de una API. |
-| catalog_favorites_app | Catalogo con favoritos y persistencia local mediante SQLite. |
-| catalog_offline_app | Almacenamiento local de informacion para consulta sin conexion. |
-| catalog_onboarding_app | Pantallas de bienvenida, navegacion inicial y acceso a la aplicacion. |
+La base de datos no almacena el objeto completo: cuando se abre la pestaña Favoritos, el `HomeViewModel` cruza los IDs guardados con la lista de elementos cargada desde el API. Por eso esta versión necesita recuperar el catálogo para presentar los datos de las tarjetas.
 
-## Estructura del repositorio
+## Flujo de la información
 
-- repos/: contiene los cuatro proyectos Flutter independientes.
-- plantillas_fuente/: contiene los archivos base utilizados para generar los proyectos.
-- README_GENERAL.md: explicacion general de las plantillas.
-- GUIA_API_Y_JSON.md: guia para analizar APIs, endpoints y estructuras JSON.
-- CONFIGURACION_FLUTTER.md: configuracion del entorno.
-- crear_proyectos.ps1: script para generar o actualizar las plantillas en Windows.
+```text
+API → ItemApi → ItemDto → ItemRepositoryImpl → Item
+                                              ↓
+                                      HomeViewModel
+                                      ↙           ↘
+                              HomePage          FavoritesPage
+                                  ↓                 ↓
+                               usuario marca / desmarca
+                                         ↓
+                              FavoriteRepository → FavoriteDao → SQLite
+```
 
-## Requisitos
+## Archivos y qué debes modificar
 
-- Flutter y Dart instalados.
-- Visual Studio Code.
-- Extensiones Flutter y Dart.
-- Android Studio y Android SDK para Android.
-- Xcode para compilar iOS desde macOS.
+| Archivo | Responsabilidad | Qué revisar/adaptar |
+|---|---|---|
+| `lib/core/app_database.dart` | Abre/crea SQLite y la tabla `favorites`. | Nombre de BD, versión y columnas si vas a guardar más datos que el ID. |
+| `lib/core/service_locator.dart` | Registra DB, DAO, repositorios, casos de uso y ViewModel. | Registra aquí cualquier nueva dependencia. |
+| `home/infrastructure/remote/item_api.dart` | Consume el endpoint. | URL, método, headers, respuesta, autenticación y paginación. |
+| `home/infrastructure/remote/item_dto.dart` | Convierte JSON en DTO. | Claves/tipos exactos del JSON. |
+| `home/domain/item.dart` | Modelo que usa la app. | Atributos del catálogo y de las acciones. |
+| `home/infrastructure/item_repository_impl.dart` | Convierte DTO al modelo de dominio. | Mapeo de atributos adicionales. |
+| `home/presentation/home_view_model.dart` | Carga catálogo y favoritos; actualiza estado. | Reglas para cargar, marcar, desmarcar y refrescar. |
+| `home/presentation/item_card.dart` | Tarjeta del catálogo. | Campos visibles y botón/icono de favorito. |
+| `home/presentation/item_detail_page.dart` | Detalle del elemento seleccionado. | Campos completos solicitados y acciones. |
+| `favorites/infrastructure/favorite_dao.dart` | Inserta, consulta y elimina IDs en SQLite. | SQL/tabla si cambias la persistencia. |
+| `favorites/infrastructure/favorite_repository_impl.dart` | Implementa el contrato de favoritos. | Lógica adicional si cambia el DAO. |
+| `favorites/application/` | Casos de uso de lectura y alternancia de favoritos. | Reglas de negocio adicionales. |
+| `favorites/presentation/favorites_page.dart` | Lista los favoritos y permite desmarcarlos. | Diseño, vacíos, acciones y navegación al detalle. |
+| `features/main/main_page.dart` | Navegación entre catálogo y favoritos. | Cantidad y nombres de pestañas exigidas. |
 
-## Como ejecutar un proyecto
+## Pasos para adaptar
 
-Cada carpeta dentro de repos/ funciona como un proyecto Flutter independiente.
+1. Adapta el endpoint como en `catalog_endpoint_app`: prueba primero con Swagger/Postman.
+2. Ajusta `item_dto.dart`, `item.dart` y el mapeo del repositorio.
+3. Confirma que cada elemento tiene un ID estable y único. La tabla SQLite usa ese ID como clave primaria.
+4. Prueba marcar un elemento, cerrar la app, abrirla otra vez y comprobar que sigue marcado.
+5. Prueba desmarcarlo desde el catálogo y desde Favoritos. Ambos lugares deben reflejar el cambio.
+6. Si el enunciado exige mostrar imagen, nombre y precio en Favoritos, asegúrate de que esos atributos estén disponibles en el modelo y en la lista cargada.
+7. Adapta `main_page.dart` si el enunciado pide otras pestañas, como carrito.
 
-Ejemplo:
+## ¿Qué reutilizar de los proyectos de ejemplo?
+
+La referencia más directa es **`book_app`**:
+
+- `lib/features/favorites/infrastructure/favorite_dao.dart`: consultas SQLite, inserción y eliminación de IDs.
+- `lib/features/favorites/infrastructure/favorite_repository_impl.dart`: implementación del contrato de favoritos.
+- `lib/features/favorites/application/get_favorites_use_case.dart` y `toggle_favorite_use_case.dart`: operaciones de aplicación.
+- `lib/features/favorites/presentation/favorites_page.dart`: presentación de la lista de favoritos.
+- `lib/features/home/presentation/home_view_model.dart`: coordinación de catálogo y favoritos.
+- `lib/features/main/main_page.dart`: navegación inferior.
+
+Para el consumo REST, mira `book_app/lib/features/home/infrastructure/remote/book_api.dart` y `book_dto.dart`, o `superhero` en `home/infrastructure/remote/`.
+
+## Cómo ejecutar y validar
 
 ```bash
-cd repos/catalog_endpoint_app
 flutter pub get
+flutter analyze
+flutter devices
 flutter run
 ```
 
-Para ejecutar en Chrome:
+Prueba como mínimo: primera carga online, marcar, desmarcar, navegar entre pestañas, cerrar y reabrir. En el arranque posterior, la app todavía necesita poder recuperar el catálogo desde el API para resolver los IDs guardados en esta versión.
 
-```bash
-flutter run -d chrome
-```
+## Limitación importante: IDs no son objetos completos
 
-Para analizar el codigo:
+Si el requisito dice “guardar favoritos localmente” y solo exige que los IDs persistan, esta estrategia puede ser suficiente. Pero si pide que Favoritos pueda abrirse **sin Internet** y mostrar todos los datos del producto, esta base necesita ampliarse: guarda en SQLite también imagen, nombre, precio, etc., o persiste/cachea el catálogo completo. Revisa el significado exacto del requisito.
 
-```bash
-flutter analyze
-```
+Esta plantilla tampoco implementa carrito ni login real.
 
-Para generar una APK:
 
-```bash
-flutter build apk --debug
-```
+## Dependencia de Material UI
 
-## Adaptacion de una API
+Esta plantilla utiliza `package:material_ui/material_ui.dart`, declarado como dependencia en `pubspec.yaml`. Flutter 3.50 marcó como obsoleto el import anterior `package:flutter/material.dart`. En otra computadora, revisa `flutter --version` y ejecuta `flutter pub get`; no copies `.dart_tool` ni `package_config.json` de otra máquina.
 
-1. Revisar la documentacion en Swagger/OpenAPI.
-2. Identificar el endpoint y el metodo HTTP.
-3. Probar la respuesta con Swagger o Postman.
-4. Identificar los atributos y tipos de datos del JSON.
-5. Adaptar los DTO y modelos.
-6. Implementar la conversion en el repositorio.
-7. Mostrar la informacion en la interfaz.
-
-## Arquitectura
-
-Los proyectos separan responsabilidades siguiendo Clean Architecture:
-
-- Presentation: interfaz y estado.
-- Application: casos de uso.
-- Domain: modelos y contratos.
-- Infrastructure: APIs y almacenamiento local.
-- Core: configuracion y servicios compartidos.
-
-## Nota
-
-Son plantillas de practica. Las URLs, atributos y operaciones deben adaptarse a la API solicitada en cada proyecto.
+Referencia oficial: https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui
