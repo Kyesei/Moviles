@@ -1,0 +1,25 @@
+﻿# Archivos temporales de Flutter y Dart
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/coverage/
+
+# Configuracion local
+**/android/local.properties
+**/ios/Flutter/.last_build_id
+**/.DS_Store
+
+# Archivos de IDE
+**/.idea/
+**/*.iml
+**/*.ipr
+**/*.iws
+
+# Respaldos locales
+respaldos_*/
+plantillas_fuente_anterior_*/
+
+# Archivos comprimidos
+*.zip
