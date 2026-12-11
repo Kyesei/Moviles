@@ -1,6 +1,0 @@
-Cada carpeta catalog_*_app es una plantilla Flutter independiente.
-Lee primero el README.md de cada proyecto y los documentos GUIA_API_Y_JSON.md,
-CONFIGURACION_FLUTTER.md y README_GENERAL.md ubicados en la carpeta raíz.
-Los comentarios escritos específicamente para el código Dart están en español.
-Los archivos nativos generados automáticamente por Flutter pueden conservar
-comentarios estándar del generador.
